@@ -1,5 +1,5 @@
 import './ShortcutHelp.css';
-import { shortcutKeyLabel } from '../lib/platform';
+import { desktopPlatform, shortcutKeyLabel } from '../lib/platform';
 
 const sections = [
   {
@@ -10,6 +10,8 @@ const sections = [
       { keys: ['Cmd', ','], description: '環境設定' },
       { keys: ['Cmd', 'O'], description: 'ファイルを開く' },
       { keys: ['Cmd', 'N'], description: '新規ファイル' },
+      { keys: ['Cmd', 'W'], description: 'Sate を隠す' },
+      ...(desktopPlatform === 'windows' ? [{ keys: ['Alt', 'F4'], description: '終了' }] : []),
     ],
   },
   {
@@ -40,8 +42,9 @@ const sections = [
       { keys: ['Cmd', 'E'], description: 'インラインコード' },
       { keys: ['Cmd', 'Z'], description: '元に戻す' },
       { keys: ['Cmd', 'Shift', 'Z'], description: 'やり直す' },
-      { keys: ['Enter'], description: '段落を分割' },
-      { keys: ['Shift', 'Enter'], description: '改行' },
+      { keys: ['Enter'], description: '段落内で改行' },
+      { keys: ['Enter × 2'], description: '改段落' },
+      { keys: ['Shift', 'Enter'], description: 'すぐに改段落' },
     ],
   },
   {

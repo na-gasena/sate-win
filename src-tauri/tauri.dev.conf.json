@@ -9,6 +9,9 @@
         "width": 1200,
         "height": 800,
         "fullscreen": true,
+        "transparent": true,
+        "shadow": false,
+        "windowEffects": { "effects": ["acrylic"], "color": [26, 26, 24, 110] },
         "decorations": false,
         "resizable": true
       }
