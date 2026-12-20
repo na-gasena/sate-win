@@ -7,7 +7,7 @@ import { desktopPlatform } from './lib/platform'
 
 // Sate の画面（Dive）は背後の画面を透かすので、下地を塗らない（index.css、src/lib/diveTransition.ts）。
 // ブラウザで開いたとき（vite dev）は透かす先が無いので塗る
-if (desktopPlatform === 'macos' && '__TAURI_INTERNALS__' in window) document.documentElement.classList.add('dive')
+if (desktopPlatform !== 'other' && '__TAURI_INTERNALS__' in window) document.documentElement.classList.add('dive')
 
 const crimsonPro = new FontFace(
   'Crimson Pro',

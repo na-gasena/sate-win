@@ -26,7 +26,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
 import { DEFAULT_HOTKEY } from './lib/shortcut';
 import { caretOf, restoreCaret, type Caret } from './lib/caret';
-import { playDiveTransition } from './lib/diveTransition';
+import { playDiveTransition, resetDiveTransition } from './lib/diveTransition';
 import { message } from '@tauri-apps/plugin-dialog';
 import './App.css';
 
@@ -255,29 +255,63 @@ function App() {
   }, [enterRewind, stepRewind, showShortcuts, showSettings, showFileOpen]);
 
   const hidingRef = useRef(false);
-  const hideDive = useCallback(async () => {
+  const windowsShown = useRef(false);
+  const showWindowsDive = useCallback(() => {
+    if (windowsShown.current) return;
+    windowsShown.current = true;
+    void playDiveTransition(true);
+  }, []);
+  const hideDive = useCallback(async (focusLost = false) => {
     if (hidingRef.current) return;
     hidingRef.current = true;
     try {
       if (windowsDive && !(await flushPendingSave())) {
-        await message('文書を保存できませんでした。保存先の空き容量やアクセス権を確認してください。', {
-          title: '保存に失敗しました', kind: 'error',
-        });
+        if (!focusLost) {
+          await message('文書を保存できませんでした。保存先の空き容量やアクセス権を確認してください。', {
+            title: '保存に失敗しました', kind: 'error',
+          });
+        }
         return;
       }
-      await invoke('hide_dive');
+      if (!windowsDive) {
+        await invoke('hide_dive');
+        return;
+      }
+      if (!focusLost && !(await playDiveTransition(false))) return;
+      if (await invoke<boolean>('hide_dive', { focusLost })) {
+        windowsShown.current = false;
+        resetDiveTransition();
+        if (document.hasFocus()) showWindowsDive();
+      }
     } catch (error) {
       console.error('Failed to hide Sate:', error);
+      if (windowsDive && !focusLost) void playDiveTransition(true);
     } finally {
       hidingRef.current = false;
     }
-  }, [flushPendingSave]);
+  }, [flushPendingSave, showWindowsDive]);
 
   useEffect(() => {
-    if (!windowsDive) return;
-    const stop = getCurrentWebviewWindow().listen('dive-hide-requested', () => void hideDive());
-    return () => { void stop.then((unlisten) => unlisten()); };
-  }, [hideDive]);
+    if (!windowsDive || !loaded) return;
+    const win = getCurrentWebviewWindow();
+    const stop = win.listen<boolean>('dive-hide-requested', ({ payload }) => void hideDive(payload));
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        windowsShown.current = false;
+        resetDiveTransition();
+      } else {
+        showWindowsDive();
+      }
+    };
+    window.addEventListener('focus', showWindowsDive);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) showWindowsDive();
+    return () => {
+      window.removeEventListener('focus', showWindowsDive);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      void stop.then((unlisten) => unlisten());
+    };
+  }, [hideDive, loaded, showWindowsDive]);
 
   const escToClose = settings?.escToClose ?? false;
   useEffect(() => {

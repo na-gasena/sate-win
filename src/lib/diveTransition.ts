@@ -4,6 +4,7 @@
 // 4 つの層をそれぞれ少しずつずらし、expo のイージング（最初に大きく動いて、ゆっくり落ち着く）で動かす。
 // どの層も今の値から動き始めるので、途中で反対向きの操作が来ても飛ばずにつながる。
 import { invoke } from '@tauri-apps/api/core';
+import { desktopPlatform } from './platform';
 
 type Layer = 'blur' | 'fill' | 'content' | 'focus';
 /** 演出を始めてから何秒後に動き始め、何秒かけるか */
@@ -55,10 +56,20 @@ function apply() {
   if (current.focus >= CARET_FOCUS) style.removeProperty('--dive-caret');
   else style.setProperty('--dive-caret', 'transparent');
   const blur = Math.round(current.blur * MAX_BLUR);
-  if (blur !== lastBlur) {
+  if (desktopPlatform === 'macos' && blur !== lastBlur) {
     lastBlur = blur;
     invoke('set_dive_blur', { radius: blur }).catch(() => {});
   }
+}
+
+/** Hide all layers immediately when the operating system has switched windows. */
+export function resetDiveTransition() {
+  generation += 1;
+  current.blur = 0;
+  current.fill = 0;
+  current.content = 0;
+  current.focus = 0;
+  apply();
 }
 
 /** 出る（enter）か消える演出を流す。最後まで流れたら true、途中で次の演出に替わったら false */
