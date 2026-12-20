@@ -2,7 +2,7 @@
 
 > **あずまさんによるテキストエディタSateのWindows移植版です**
 >
-> [Windows版のダウンロード（Releases）](https://github.com/na-gasena/sate-win/releases/latest) のAssetsから `Sate_0.1.0_x64-setup.exe` でインストールしてください。
+> [Windows版のダウンロード（Releases）](https://github.com/na-gasena/sate-win/releases/latest) のAssetsから `Sate_*_x64-setup.exe` を入手できます。
 
 ![Sate](docs/sate-header-light-v2.png)
 
@@ -20,7 +20,7 @@ Windows（x64／64bit）
 
 ### Windowsインストーラー
 
-[Releases](https://github.com/na-gasena/sate-win/releases/latest) のAssetsから `Sate_0.1.0_x64-setup.exe` をダウンロードして実行してください。ユーザー単位でインストールされます。
+[Releases](https://github.com/na-gasena/sate-win/releases/latest) のAssetsから `Sate_*_x64-setup.exe` をダウンロードして実行してください。ユーザー単位でインストールされます。既存の Windows 版には上書きで更新できます。
 
 動作にはMicrosoft Edge WebView2 Runtimeが必要です。通常の利用にNode.jsやRustなどの開発用ツールは不要です。
 
@@ -36,7 +36,7 @@ cd sate-win
 pnpm install --frozen-lockfile
 pnpm tauri build --bundles nsis
 # 実行ファイル: src-tauri/target/release/sate.exe
-# インストーラー: src-tauri/target/release/bundle/nsis/Sate_0.1.0_x64-setup.exe
+# インストーラー: src-tauri/target/release/bundle/nsis/Sate_0.2.0_x64-setup.exe
 ```
 
 開発用の起動方法などは [Windows版の開発・確認手順](docs/windows.md) を参照してください。
@@ -47,7 +47,7 @@ pnpm tauri build --bundles nsis
 
 ### 余計なものをなるべく配置せず、書いている文章そのものが常に対象になる
 
-Sateを立ち上げるとデフォルトで全画面表示になります。画面の真ん中にカーソルがあって、そこからただ書き始めることができます。書体をいじることはできません。構造を気にするのは文章を書いた後で十分です。
+Sateを立ち上げると、画面全体がSateになります。画面の真ん中にカーソルがあって、そこからただ書き始めることができます。書体をいじることはできません。構造を気にするのは文章を書いた後で十分です。
 
 ![起動直後の画面。画面中央にカーソルだけがある](docs/screenshot_blank.jpg)
 
@@ -103,10 +103,11 @@ Sateは最初から最後までタイトルをつける必要はありません�
 | Ctrl + ,                          | 環境設定を開く                 |
 | Ctrl + /                          | すべてのショートカットを表示する        |
 | Esc                               | 一覧・検索・設定を閉じる／Rewindから戻る |
+| Ctrl + W                          | Sate を最小化する             |
 | Alt + F4                          | アプリを終了する                |
 
 
-起動すると新しい文章が開き、そのまま書き始められます。前に書いた文章を続けるときは、Ctrl + Oから選んでください。本文の先頭行で↑キーを押すとタイトル欄へ移動し、Enterで本文に戻ります。
+起動すると新しい文章が開き、そのまま書き始められます。環境設定で開閉ホットキー（既定は Ctrl + Shift + Space）、Esc キーでの最小化、サインイン時の自動起動を設定できます。最小化した画面はタスクバーからも戻せます。前に書いた文章を続けるときは、Ctrl + Oから選んでください。本文の先頭行で↑キーを押すとタイトル欄へ移動し、Enterで本文に戻ります。
 
 文章はWindowsの「ドキュメント」フォルダー内の `Sate` に `.md` として保存されます。保存先はCtrl + ,の環境設定から変更できます。タイピングを止めて1.5秒後に自動保存されるので、通常は保存操作を意識する必要はありません。
 

@@ -6,7 +6,7 @@
 ## インストールとソースコード
 
 [Windows版のReleases](https://github.com/na-gasena/sate-win/releases/latest) のAssetsから
-`Sate_0.1.0_x64-setup.exe` をダウンロードして実行する。
+`Sate_*_x64-setup.exe` をダウンロードして実行する。
 `Source code (zip)` / `Source code (tar.gz)` は、そのReleaseのタグに対応するソースコード一式。
 インストール済みアプリの利用には、以下の開発用ツールは不要。
 
@@ -45,7 +45,7 @@ pnpm tauri build --bundles nsis
 
 ```text
 src-tauri/target/release/sate.exe
-src-tauri/target/release/bundle/nsis/Sate_0.1.0_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Sate_0.2.0_x64-setup.exe
 ```
 
 `sate.exe` は単体で起動できるが、WebView2 Runtimeは必要。
@@ -63,7 +63,10 @@ src-tauri/target/release/bundle/nsis/Sate_0.1.0_x64-setup.exe
 | 開発版の設定・DB | `%APPDATA%\io.github.na-gasena.satewin.dev\` |
 | 独自操作の主修飾キー | Ctrl。履歴はShift+Ctrl+スクロール |
 | ファイル一覧の右クリック | エクスプローラーで対象を表示 |
+| 開閉 | Ctrl+W で最小化、Alt+F4 で終了。環境設定でホットキー、Esc での最小化、サインイン時の起動を設定できる |
 | 公開コマンド | Windows PowerShell 5.1（プロファイル読み込みなし） |
+
+Windows 版では Dive を枠なしの全画面ウィンドウとして開く。アプリの起動やホットキーから呼び出すとカーソルのある画面に表示する。最小化後はタスクバー、スタートメニュー、または有効にしたホットキーで戻せる。背後のぼかしと、別のアプリへ切り替えた際に自動で隠れる動作は macOS の Dive に限られる。
 
 移動済みDocumentsやOneDriveの配置はOS APIで取得する。
 別ドライブなどを選んだ場合は、ファイルダイアログで許可されたアクセス範囲を永続化する。

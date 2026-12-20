@@ -1,11 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import {
-  writeTextFile,
   readTextFile,
   readDir,
   mkdir,
   exists,
-  remove,
 } from '@tauri-apps/plugin-fs';
 import {
   type FileMetadata,
@@ -17,6 +15,7 @@ import {
 import { upsertFile, updateSearchIndex, addSnapshot, deleteFile as deleteFileFromDb } from '../lib/db';
 import { join } from '@tauri-apps/api/path';
 import { createSaveQueue } from '../lib/saveQueue';
+import { writeVaultFile, removeVaultFile } from '../lib/vaultWrite';
 
 function generateDatePrefix(): string {
   const now = new Date();
@@ -85,15 +84,36 @@ export function useFile(dirPath: string) {
   const metadataRef = useRef<FileMetadata | null>(null);
   const saveQueueRef = useRef(createSaveQueue());
   const lastSaveFailedRef = useRef(false);
+  // ファイルを読み込んだ回数。読み込みが前後したとき、古いほうの結果で上書きしないために使う
+  const loadSeqRef = useRef(0);
 
   fileNameRef.current = fileName;
   contentRef.current = content;
   memosRef.current = memos;
   privateRef.current = isPrivate;
 
+  const applyFile = useCallback((name: string, metadata: FileMetadata | null, body: string) => {
+    loadSeqRef.current += 1;
+    setFileName(name);
+    fileNameRef.current = name;
+    setContent(body);
+    contentRef.current = body;
+    setTitle(metadata?.title ?? null);
+    setMemos(metadata?.memos ?? []);
+    memosRef.current = metadata?.memos ?? [];
+    setIsPrivate(metadata?.private ?? false);
+    privateRef.current = metadata?.private ?? false;
+    setFileId(metadata?.uuid ?? null);
+    metadataRef.current = metadata;
+  }, []);
+
   const initFile = useCallback(async () => {
     if (!dirPath) return;
+    const seq = loadSeqRef.current;
     const name = await getNextFileName(dirPath);
+    // 名前を決めている間に別のファイルを開いていたら、そちらを残す
+    if (seq !== loadSeqRef.current) return;
+    loadSeqRef.current += 1;
     setFileName(name);
     fileNameRef.current = name;
     setContent('');
@@ -112,6 +132,8 @@ export function useFile(dirPath: string) {
     const fileName = fileNameRef.current;
     if (!fileName) return true;
     const currentContent = contentRef.current;
+    // 空の新規は保存しない（空のファイルを作らない）。一度保存したファイルは、全部消したら空で保存する。
+    // そうしないとディスクに消す前の本文が残り、読み直したときに復活する
     if (!currentContent && !force && !metadataRef.current) return true;
 
     if (saveTimerRef.current) {
@@ -145,7 +167,7 @@ export function useFile(dirPath: string) {
 
       const fileContent = buildFrontMatter(metadataRef.current) + currentContent;
       const filePath = await join(dirPath, fileName);
-      await writeTextFile(filePath, fileContent);
+      await writeVaultFile(filePath, fileContent);
 
       // --- DB 更新 ---
       // ファイル保存が成功したら、DB側も同期する。
@@ -200,6 +222,7 @@ export function useFile(dirPath: string) {
         saveTimerRef.current = null;
       }
 
+      // 空でも、一度保存したファイルなら保存する（saveFile のコメント参照）
       if (newContent || metadataRef.current) {
         saveTimerRef.current = setTimeout(() => {
           saveFile();
@@ -211,6 +234,7 @@ export function useFile(dirPath: string) {
 
   const openFile = useCallback(
     async (name: string) => {
+      const seq = ++loadSeqRef.current;
       // 保留中のオートセーブがあれば、切り替える前に「今のファイル」へ確定させる。
       // これをせずに内容を差し替えると、後からタイマーが発火したときに
       // 開いたファイルの内容が元のファイルへ書き込まれてしまう。
@@ -219,23 +243,14 @@ export function useFile(dirPath: string) {
       try {
         const filePath = await join(dirPath, name);
         const text = await readTextFile(filePath);
+        if (seq !== loadSeqRef.current) return;
         const { metadata, body } = parseFrontMatter(text);
-        setFileName(name);
-        fileNameRef.current = name;
-        setContent(body);
-        contentRef.current = body;
-        setTitle(metadata?.title ?? null);
-        setMemos(metadata?.memos ?? []);
-        memosRef.current = metadata?.memos ?? [];
-        setIsPrivate(metadata?.private ?? false);
-        privateRef.current = metadata?.private ?? false;
-        setFileId(metadata?.uuid ?? null);
-        metadataRef.current = metadata;
+        applyFile(name, metadata, body);
       } catch (err) {
         console.error('Failed to open file:', err);
       }
     },
-    [dirPath, flushPendingSave]
+    [dirPath, flushPendingSave, applyFile]
   );
 
   useEffect(() => {
@@ -295,7 +310,7 @@ export function useFile(dirPath: string) {
     try {
       const filePath = await join(dirPath, fileName);
       if (await exists(filePath)) {
-        await remove(filePath);
+        await removeVaultFile(filePath);
       }
       const fileId = metadataRef.current?.uuid;
       if (fileId) {
@@ -370,7 +385,7 @@ export function useFile(dirPath: string) {
         await ensureDir(dirPath);
         const fileContent = buildFrontMatter(restored) + body;
         const filePath = await join(dirPath, fileName);
-        await writeTextFile(filePath, fileContent);
+        await writeVaultFile(filePath, fileContent);
 
         try {
           const createdAt = Math.floor(new Date(restored.createdAt).getTime() / 1000);

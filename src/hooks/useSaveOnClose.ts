@@ -3,8 +3,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { message } from '@tauri-apps/plugin-dialog';
 
 /** Alt+F4 and normal window close must wait for debounced and in-flight writes. */
-export function useSaveOnClose(flush: () => Promise<boolean>) {
+export function useSaveOnClose(flush: () => Promise<boolean>, enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     let disposed = false;
     let closing = false;
     let unlisten: (() => void) | undefined;
@@ -34,5 +35,5 @@ export function useSaveOnClose(flush: () => Promise<boolean>) {
       disposed = true;
       unlisten?.();
     };
-  }, [flush]);
+  }, [enabled, flush]);
 }
